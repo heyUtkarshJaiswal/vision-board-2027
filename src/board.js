@@ -18,7 +18,7 @@ const cS=j=>{if(!ob(j)||!ob(j.days)||!ob(j.week)||!j.goals||typeof j.goals!='obj
  if(j.annual)o.annual=annualData(j.annual);
  o.titles=annualNames.map((n,i)=>st(j.titles?.[i]).slice(0,42)||n);o.cardsMode=!!j.cardsMode;
  o.dailyHabits=ar(j.dailyHabits).filter(ob).map(h=>({label:st(h.label),start:DK.test(h.start)?h.start:ar(h.dates).filter(k=>DK.test(k)).sort()[0]||tdy(),dates:ar(h.dates).filter(k=>DK.test(k))}));
- for(const k in j.days){const d=j.days[k];if(!DK.test(k)||!ob(d))continue;const h={};if(d.h)for(let i=0;i<5;i++)if(d.h[i])h[i]=1;const e=o.days[k]={h,note:st(d.note),t:ar(d.x).map((_,i)=>+!!ar(d.t)[i]),x:ar(d.x).map(st)};if(d.on)e.on=1;if(typeof d.s=='number')e.s=Math.max(0,Math.min(100,d.s))}cX(j,o);
+ for(const k in j.days){const d=j.days[k];if(!DK.test(k)||!ob(d))continue;const h={};if(d.h)for(let i=0;i<5;i++)if(d.h[i])h[i]=1;const e=o.days[k]={h,note:st(d.note),t:ar(d.x).map((_,i)=>+!!ar(d.t)[i]),x:ar(d.x).map(st)};if(d.on)e.on=1;if(typeof d.s=='number')e.s=Math.max(0,Math.min(100,d.s))}cX(j,o);readWidgets(j,o);
 if(ob(j.pad))o.pad=cleanPad(j.pad);
 else{
  const dates=Object.keys(o.days).sort(),today=iso(new Date()),last=dates.filter(k=>k<=today).pop();
@@ -63,6 +63,7 @@ const apiHeaders={'Content-Type':'application/json','X-Account':account.id};
 let revision=account.version,dirty=false,pending=null,collision=false,timer,navAway=false,checking=false;
 function statusBoard(text){$('syncState').textContent=text}
 function save(){
+ rememberWidgets();
  when();unOff();dirty=true;statusBoard('Saving…');clearTimeout(timer);timer=setTimeout(flush,290)
 }
 async function flush(){
@@ -223,12 +224,25 @@ const nz=(v,a,b)=>typeof v=='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):null
 // cleans everything this page saves, the same way the rest of the planner does
 function cX(j,o){if(j.me)o.me=1;const id=ar(j.tr).filter((v,i,a)=>isC(v)&&a.indexOf(v)==i).slice(0,3);o.tr=id.length==3?id:null;o.goal={};if(ob(j.goal))for(const k in CARDS){const v=nz(j.goal[k],1,100000);if(v)o.goal[k]=v}if(!j.goal?.litreTarget)o.goal.water=16;o.goal.litreTarget=1;o.mv=st(j.mv).slice(0,40);o.pg=['year','calendar'].includes(j.pg)?j.pg:'day';o.base=st(j.base);o.life={};if(ob(j.life))for(const k in j.life)if(/^\d{4}-\d\d$/.test(k)&&Array.isArray(j.life[k]))o.life[k]=[0,1,2,3,4,5,6,7].map(i=>{const v=nz(j.life[k][i],0,10);return v?Math.max(1,Math.round(v)):0});
  o.park=ar(j.park).map(st).filter(v=>v.trim());const c=j.climb;if(c===undefined)delete o.climb;else o.climb=ob(c)&&st(c.n)&&nz(c.days,1,366)?{n:st(c.n).slice(0,40),days:Math.round(nz(c.days,1,366)),done:ar(c.done).filter(d=>DK.test(d))}:null;o.peaks=ar(j.peaks).filter(p=>ob(p)&&st(p.n)).map(p=>({n:st(p.n),days:nz(p.days,1,366)||1,on:st(p.on)}));
- for(const k in o.days){const d=j.days[k],e=o.days[k];if(Number.isFinite(d.waterGoal))e.waterGoal=d.waterGoal;if(splits.includes(d.split))e.split=d.split;if(pressDay(e.split)&&Array.isArray(d.press)&&d.press.length===3&&d.press.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&p[0]>0&&Number.isFinite(p[1])&&p[1]>0))e.press=d.press;if(d.workout)e.workout=st(d.workout);if(ob(d.v)){e.v={};for(const c in CARDS){const v=nz(d.v[c],0,100000);if(v!=null)e.v[c]=v}}if(Array.isArray(d.p))e.p=d.p.map(st);if(Array.isArray(d.c))e.c=d.c.filter(isC).slice(0,3);if(d.o||d.on&&d.c===undefined&&k==iso(new Date()))e.o=1}}
+ for(const k in o.days){const d=j.days[k],e=o.days[k];if(Array.isArray(d.tracked))e.tracked=d.tracked.filter(x=>typeof x==='string'&&/^(water|gym|m[0-9a-f-]{36})$/.test(x));if(Number.isFinite(d.waterGoal))e.waterGoal=d.waterGoal;if(splits.includes(d.split))e.split=d.split;if(pressDay(e.split)&&Array.isArray(d.press)&&d.press.length===3&&d.press.every(p=>Array.isArray(p)&&Number.isInteger(p[0])&&p[0]>0&&Number.isFinite(p[1])&&p[1]>0))e.press=d.press;if(d.workout)e.workout=st(d.workout);if(ob(d.v)){e.v={};for(const c in CARDS){const v=nz(d.v[c],0,100000);if(v!=null)e.v[c]=v}}if(Array.isArray(d.p))e.p=d.p.map(st);if(Array.isArray(d.c))e.c=d.c.filter(isC).slice(0,3);if(d.o||d.on&&d.c===undefined&&k==iso(new Date()))e.o=1}}
 const TR=()=>['water','gym'];
 const gl=c=>(S.goal||(S.goal={litreTarget:1}))[c]||CARDS[c][1],val=(d,c)=>d&&d.v&&d.v[c]!=null?d.v[c]:null,tdy=()=>iso(now()),CL=()=>S.climb===undefined?(S.climb=Array.isArray(PLAN.climb)&&PLAN.climb[0]?{n:st(PLAN.climb[0]),days:Math.max(1,+PLAN.climb[1]||30),done:[]}:null):S.climb;
 const hitC=(d,c)=>Math.min(1,(val(d,c)||0)/(c==='water'?(d.waterGoal||gl(c)):1));
 // The day you move over from the first planner (o) counts the better of the 2 scores, so moving never breaks a streak.
-function score2(k,old){const d=S.days[k];if(!d||d.s!=null||!d.c?.length)return old;
+function score2(k,old){
+ if((S.off?.length||S.metrics?.length)&&k===tdy()){
+ const parts=dailyParts();return parts.length?Math.round(100*parts.reduce((n,p)=>n+p[1],0)/parts.length):0
+ }
+ const d=S.days[k];
+ if(d?.tracked && k!==tdy() && d.s==null){
+  const hits=d.tracked.map(id=>{
+   if(id==='water'||id==='gym')return hitC(d,id);
+   const entry=metrics().find(m=>m.id===id)?.logs[k];
+   return entry?Math.min(1,entry.value/entry.target):0
+  });
+  return hits.length?Math.round(100*hits.reduce((a,b)=>a+b,0)/hits.length):0
+ }
+ if(!d||d.s!=null||!d.c?.length)return old;
 const cards=d.c.reduce((a,c)=>a+hitC(d,c),0)/d.c.length;
 return Math.round(100*cards)}
 // a new goal or a new habit counts from today. The days before keep the score they had.
@@ -241,7 +255,7 @@ let tT,tN=0;function toast(m,undo,w){const t=$('tst'),n=++tN;UNW='';if(undo&&(!w
 document.body.append(el('div',{id:'tst',role:'status'}));
 /* a card's name is a menu: swap the card or change its goal */
 function menu(b,i){document.querySelectorAll('.menu:not(#mo)').forEach(m=>m.remove());const c=TR()[i],m=el('div',{className:'menu'},...Object.keys(CARDS).filter(k=>!TR().includes(k)).map(k=>el('button',{onclick:()=>{TR()[i]=k;day(tdy()).c=TR().slice();m.remove();save();draw()}},'Show '+CARDS[k][0])));
- if(CARDS[c][1]>1){const n=el('span'),up=q=>{if(q){keepS();for(const [k,d] of Object.entries(S.days))if(k<tdy()&&d.v?.water&&!d.waterGoal)d.waterGoal=gl(c)}S.goal[c]=Math.max(1,gl(c)+q*(c=='read'||c=='save'?5:1));if(c=='sleep')S.goal[c]=Math.min(10,S.goal[c]);if(c=='water')S.goal[c]=Math.min(16,S.goal[c]);day(tdy()).waterGoal=gl('water');n.textContent='Goal '+(c=='water'?litres(gl(c)):gl(c));save();card(i);nums()};up(0);m.append(el('div',{},n,el('span',{},el('button',{ariaLabel:'Lower goal',onclick:()=>up(-1)},'\u2212'),' ',el('button',{ariaLabel:'Raise goal',onclick:()=>up(1)},'+'))))}
+ if(CARDS[c][1]>1){const n=el('span'),up=q=>{if(q){keepS();for(const [k,d] of Object.entries(S.days))if(k<tdy()&&d.v?.water&&!d.waterGoal)d.waterGoal=gl(c)}S.goal[c]=Math.max(1,gl(c)+q*(c=='read'||c=='save'?5:1));if(c=='sleep')S.goal[c]=Math.min(10,S.goal[c]);if(c=='water')S.goal[c]=Math.min(100000,S.goal[c]);day(tdy()).waterGoal=gl('water');n.textContent='Goal '+(c=='water'?litres(gl(c)):gl(c));save();card(i);nums()};up(0);m.append(el('div',{},n,el('span',{},el('button',{ariaLabel:'Lower goal',onclick:()=>up(-1)},'\u2212'),' ',el('button',{ariaLabel:'Raise goal',onclick:()=>up(1)},'+'))))}
  pop(m,$('c'+i).querySelector('h2 button'))}
 function pop(m,b){document.body.append(m);const r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,r.bottom+8))+'px';m.querySelector('button').focus();const off=e=>{if(e.type=='keydown'?e.key=='Escape':!m.contains(e.target)&&e.target!=b){m.remove();removeEventListener('pointerdown',off,true);removeEventListener('keydown',off)}};addEventListener('pointerdown',off,true);addEventListener('keydown',off)}
 const icon=(i)=>`<svg viewBox="0 0 48 48" aria-hidden="true">${i>=3?`<circle cx="${i==4?24:31}" cy="${i==4?24:17}" r="${i==4?10:8}" fill="#ffc46b"/>`+(i==4?[...Array(8)].map((_,a)=>`<path d="M24 5v5" stroke="#ffc46b" stroke-width="3.4" stroke-linecap="round" transform="rotate(${a*45} 24 24)"/>`).join(''):''):''}${i<4?`<path d="M14 36a8 8 0 0 1-.6-16A11 11 0 0 1 34 18.500a8.800 8.800 0 0 1 .6 17.500z" fill="${['#7e8bb8','#b9c6ea','#e8eeff','#fff'][i]}"/>`:''}${i==1?'<path d="M17 39l-2 5M25 39l-2 5M33 39l-2 5" stroke="#6fc3ff" stroke-width="3" stroke-linecap="round"/>':i==0?'<path d="M26 31l-6 8h5l-3 7 9-10h-5l3-5z" fill="#ffd266"/>':''}</svg>`;
@@ -416,12 +430,16 @@ function why(){return ''}
 function stoneSummary(){
 const d=day(tdy()),open=$('mind').ariaExpanded==='true';
 $('why').textContent=open?'Water  ·  '+litres(val(d,'water')||0)+' / '+litres(gl('water'))+'  ·  '+Math.round(50*hitC(d,'water'))+' pts\nGym  ·  '+(d.split||'No log')+'  ·  '+(val(d,'gym')?50:0)+' pts':(score(tdy())===100?'Fully charged. Daily goals complete.':'Track your water intake and gym sessions each day.');
-$('mind').ariaLabel='Mind Stone, '+score(tdy())+' percent. '+(open?'Hide':'Show')+' score breakdown';
+if(S.off?.length||activeMetrics().length){
+ const parts=dailyParts();
+ $('why').textContent=!parts.length?'Add daily trackers in Settings.':open?parts.map(([name,f])=>name+' · '+Math.round(100*f)+'%').join('\n'):parts.filter(p=>p[1]>=1).length+' of '+parts.length+' daily targets reached';
+ }
+ $('mind').ariaLabel='Mind Stone, '+score(tdy())+' percent. '+(open?'Hide':'Show')+' score breakdown';
 }
 $('mind').onclick=()=>{const b=$('mind');b.ariaExpanded=String(b.ariaExpanded!=='true');stoneSummary();if(!document.body.classList.contains('quietV')){burst(b,15);b.animate([{scale:1},{scale:1.15},{scale:1}],{duration:500})}};
 function dayNums(){const t=tdy(),D=day(t);D.c=TR().slice();const s=score(t),n=$('dn'),a=+n.dataset.v||0,h=now().getHours(),nm=P().name?', '+P().name:'';const rv=v=>$('app').style.setProperty('--v',v.toFixed(2));n.dataset.v=s;n.parentNode.classList.toggle('big3',s>99);if(a!=s&&!CALM){const t0=performance.now(),f=q=>{if(+n.dataset.v!=s)return;const u=Math.max(0,Math.min(1,(q-t0)/1100)),v=a+(s-a)*(1-Math.pow(1-u,3));n.textContent=Math.round(v);rv(v);u<1&&requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(()=>{if(+n.dataset.v==s){n.textContent=s;rv(s)}},1250)}else{n.textContent=s;rv(s)}arc(document.querySelector('#dsc .arc'),s/100);$('app').style.setProperty('--sun',s/100);
-const left=hn()-hd(D)+D.c.filter(k=>hitC(D,k)<1).length;
- $('say').textContent=s==100||!left?'Everything done'+nm+'.':s?(s>=50?'On track'+nm+'. ':'Moving'+nm+'. ')+left+' left today.':(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+nm+'.';
+const left=dailyParts().filter(p=>p[1]<1).length;
+ $('say').textContent=s==100?'Everything done'+nm+'.':s?(s>=50?'On track'+nm+'. ':'Moving'+nm+'. ')+left+' left today.':(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+nm+'.';
  let k=now(),r=0;if(score(iso(k))<50)k.setDate(k.getDate()-1);while(score(iso(k))>=50){r++;k.setDate(k.getDate()-1)}
  stoneSummary();
  $('dst').replaceChildren(el('div',{},el('b',{},String(r)),r==1?'day in a row':'days in a row'));fit()}
@@ -489,9 +507,19 @@ function editDate(k){
  $('pastHabits').replaceChildren(...habits.map((h,i)=>el('label',{},fields[i],el('span',{},h.label))));
  if(!fields.length)$('pastHabits').textContent='Add your first habit on Today.';
  $('earlyNote').hidden=!habits.some(h=>k<activeStart(h));
+ form.querySelectorAll('.pastMetric').forEach(x=>x.remove());
+ const extras=metrics().filter(m=>!m.hidden||m.id===filterKey).map(m=>{
+ const f=field(m.name+' ('+m.unit+')',m.logs[k]?.value??0);
+ f.node.className='pastMetric';$('pastHabits').before(f.node);return [m,f.input]
+ });
  $('pastCancel').onclick=()=>modal.close();
  form.onsubmit=e=>{
  e.preventDefault();
+ for(const [m,input] of extras){
+ if(input.valueAsNumber||m.logs[k]){
+ const entry=day(k);entry.tracked||=['water','gym'];if(!entry.tracked.includes(m.id))entry.tracked.push(m.id);
+ m.logs[k]={value:input.valueAsNumber,target:m.logs[k]?.target||m.target};if(k<m.start)m.start=k
+ }}
  const z=day(k);z.v||={};z.waterGoal=target;z.v.water=+(volume.valueAsNumber*4).toFixed(3);z.workout=$('pastNotes').value;
  z.c=TR().slice();delete z.s;
  if(pick.value){z.split=pick.value;z.v.gym=1}else{delete z.split;delete z.v.gym}
@@ -509,9 +537,9 @@ function editDate(k){
 }
 function calendarView(){
  const habits=S.dailyHabits||[],select=$('filterBy'),today=tdy();
- select.replaceChildren(...[['gym','Workout'],['water','Water'],...habits.map((h,i)=>['h'+i,h.label])].map(([value,label])=>el('option',{value},label)));
+ select.replaceChildren(...[['gym','Workout'],['water','Water'],...metrics().map(m=>[m.id,m.name]),...habits.map((h,i)=>['h'+i,h.label])].map(([value,label])=>el('option',{value},label)));
  select.value=filterKey;if(!select.value)select.value=filterKey='gym';
- const h=filterKey[0]==='h'?habits[+filterKey.slice(1)]:null,done=new Set(h?.dates),start=h?activeStart(h):'';
+ const metric=metrics().find(m=>m.id===filterKey);const h=filterKey[0]==='h'?habits[+filterKey.slice(1)]:null,done=new Set(h?.dates),start=metric?metric.start:h?activeStart(h):'';
  $('calLabel').textContent=(overview?'':monthNames[calMonth]+' ')+calYear;
  $('scaleButton').textContent=overview?'Month view':'Year view';
  const grid=$('calGrid');grid.classList.toggle('overview',overview);grid.replaceChildren();
@@ -523,10 +551,10 @@ function calendarView(){
  for(const l of ['Mo','Tu','We','Th','Fr','Sa','Su'])days.append(el('small',{},l));
  for(const [idx,k] of monthKeys(calYear,m).entries()){
  const d=S.days[k],amount=d?.v?.water||0,target=d?.waterGoal||gl('water');
- const hit=h?done.has(k):filterKey==='water'?amount>=target:!!d?.v?.gym;
+ const log=metric?.logs[k],hit=metric?!!log&&log.value>=log.target:h?done.has(k):filterKey==='water'?amount>=target:!!d?.v?.gym;
  const state=k===today?'current':k>today?'future':k<start?'before':hit?'success':'missed';
  if(state==='success')good++;if(state==='missed')miss++;
- const info=state==='before'?'Before tracking':state==='future'?'Upcoming':h?(hit?'Completed':'Unchecked'):filterKey==='water'?litres(amount)+' / '+litres(target):hit?d.split||'Workout':'No log';
+ const info=state==='before'?'Before tracking':state==='future'?'Upcoming':metric?(log?.value||0)+' / '+(log?.target||metric.target)+' '+metric.unit:h?(hit?'Completed':'Unchecked'):filterKey==='water'?litres(amount)+' / '+litres(target):hit?d.split||'Workout':'No log';
  const cell=el(k<=today?'button':'div',{className:'dateCell '+state,title:k+' · '+info,ariaLabel:k+' · '+info},String(idx+1));
  if(k<=today){cell.dataset.date=k;cell.onclick=()=>editDate(k);cell.ariaLabel='Edit '+k+' · '+info}
  if(!overview)cell.style.setProperty('--tile',idx);if(!idx)cell.style.gridColumnStart=(new Date(calYear,m,1).getDay()+6)%7+1;
@@ -537,7 +565,7 @@ function calendarView(){
  block.append(days);grid.append(block)
  }
  $('calCount').textContent=good+' completed · '+miss+' missed';
- $('calHelp').textContent=h?'Tracking from '+start:filterKey==='water'?'Green when the daily water goal is met.':'Workout and rest days both count.';
+ $('calHelp').textContent=metric?'Green when the logged total reaches the daily goal.':h?'Tracking from '+start:filterKey==='water'?'Green when the daily water goal is met.':'Workout and rest days both count.';
  $('calHelp').textContent+=' Select a date to edit its log.';
 }
 $('filterBy').onchange=e=>{filterKey=e.target.value;calendarView()};
@@ -546,12 +574,12 @@ $('calPrev').onclick=()=>changePeriod(-1);$('calNext').onclick=()=>changePeriod(
 $('scaleButton').onclick=()=>{overview=!overview;calendarView()};
 $('calNow').onclick=()=>{calYear=now().getFullYear();calMonth=now().getMonth();overview=false;calendarView()};
 $('cal2027').onclick=()=>{calYear=2027;overview=true;calendarView()};
-const TI={calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M14 14h3M7 17h3"/>',day:'<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 5v3.200M4.800 9.300l2 2M19.200 9.300l-2 2"/>',life:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.600"/><path d="M12 3.500v5.900M12 14.600v5.900M3.500 12h5.900M14.600 12h5.900"/>',year:'<path d="M2.500 19.500L9.300 8l4 6.300 2.200-3.300 6 8.500zM9.300 8V3.500l4 1.500-4 1.600"/>'};
+const TI={settings:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M14 14h3M7 17h3"/>',day:'<path d="M3 18.500h18M6.500 18.500a5.500 5.500 0 0 1 11 0M12 5v3.200M4.800 9.300l2 2M19.200 9.300l-2 2"/>',life:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.600"/><path d="M12 3.500v5.900M12 14.600v5.900M3.500 12h5.900M14.600 12h5.900"/>',year:'<path d="M2.500 19.500L9.300 8l4 6.300 2.200-3.300 6 8.500zM9.300 8V3.500l4 1.500-4 1.600"/>'};
 function later(){const e=now();e.setDate(e.getDate()+(7-e.getDay())%7);const L=Object.keys(S.week).filter(k=>k>iso(e)&&S.week[k].trim()).sort(),b=$('ltr'),M=innerWidth>900?3:12;b.hidden=!L.length;b.replaceChildren(el('b',{},'Coming up'),...L.slice(0,M).map(k=>{const d=new Date(k+'T12:00').toLocaleDateString('en-US',{...(M>3?{weekday:'short'}:{}),month:'short',day:'numeric'});const a=P().week[(new Date(k+'T12:00').getDay()+6)%7],p=a&&S.week[k].startsWith(a+', ')?a+', ':'';return el('label',{},el('i',{},d),el('input',{type:'text',value:S.week[k].slice(p.length),ariaLabel:'Coming up on '+d,oninput:e=>{const v=e.target.value;if(v.trim())S.week[k]=p+v;else delete S.week[k];save()}}))}),L.length>M?el('small',{},'and '+(L.length-M)+' more'):'')}
-function pages(){const g=['year','calendar'].includes(S.pg)?S.pg:'day';$('app').dataset.pg=g;$('vDay').hidden=g!='day';document.querySelector('main').hidden=g!='year';$('calendar').hidden=g!=='calendar';$('tabs').replaceChildren(...[['day','Today'],['year','My 2027'],['calendar','Calendar']].map(([k,l])=>{const b=el('button',{ariaPressed:String(g==k),onclick:()=>{if(S.pg==k)return;if(ED)$('ed').click();S.pg=k;draw();scrollTo(0,0);if(!CALM){const a=$('app');a.classList.remove('in','sw');a.getBoundingClientRect();a.classList.add('in','sw');clearTimeout(pages.t);pages.t=setTimeout(()=>a.classList.remove('in','sw'),900)}}},l);b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`);return b}))}
+function pages(){const g=['year','calendar','settings'].includes(S.pg)?S.pg:'day';prefs.hidden=g!=='settings';$('app').dataset.pg=g;$('vDay').hidden=g!='day';document.querySelector('main').hidden=g!='year';$('calendar').hidden=g!=='calendar';$('tabs').replaceChildren(...[['day','Today'],['year','My 2027'],['calendar','Calendar'],['settings','Settings']].map(([k,l])=>{const b=el('button',{ariaPressed:String(g==k),onclick:()=>{if(S.pg==k)return;if(ED)$('ed').click();S.pg=k;draw();scrollTo(0,0);if(!CALM){const a=$('app');a.classList.remove('in','sw');a.getBoundingClientRect();a.classList.add('in','sw');clearTimeout(pages.t);pages.t=setTimeout(()=>a.classList.remove('in','sw'),900)}}},l);b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true">${TI[k]}</svg>`);return b}))}
 $('more').onclick=e=>{const m=$('mo'),b=e.currentTarget;m.hidden=!m.hidden;b.ariaExpanded=String(!m.hidden);if(m.hidden)return;const off=q=>{if(q.type=='keydown'?q.key!='Escape':m.contains(q.target)&&!q.target.closest('.end')||b.contains(q.target))return;m.hidden=true;b.ariaExpanded='false';removeEventListener('click',off,true);removeEventListener('keydown',off)};setTimeout(()=>{addEventListener('click',off,true);addEventListener('keydown',off)})};
 $('ed2').onclick=()=>{if(S.pg!='year'){S.pg='year';save()}if(!ED)$('ed').click();if(innerWidth<901){const i=document.querySelector('.annual input[type=text]');if(i)i.scrollIntoView({block:'center'})}};
-draw=(f=>()=>{day(tdy()).c=TR().slice();pages();f();bars();if(S.pg==="year"){report();reportHabits()}if(S.pg==="calendar")calendarView();if(quiet)return;[0,1].forEach(card);lists();later();dayNums()})(draw);
+draw=(f=>()=>{day(tdy()).c=TR().slice();pages();f();bars();if(S.pg==="year"){report();reportHabits()}if(S.pg==="calendar")calendarView();if(quiet)return;[0,1].forEach(card);lists();later();dayNums();renderWidgets()})(draw);
 // a line too long for its box shows whole, on 2 lines, until you tap it. The box under it stays the real one
 function fit2(){for(const r of document.querySelectorAll('#dt .t,#top .t')){const i=r.querySelector('input[type=text]');if(!i||!i.clientWidth)continue;let v=r.querySelector('.tv');const long=!!i.value.trim()&&i.scrollWidth>i.clientWidth+1;r.classList.toggle('lg',long);if(!long){if(v)v.remove();continue}
   if(!v){r.append(v=el('span',{className:'tv'}));v.setAttribute('aria-hidden','true')}const c=getComputedStyle(i);v.textContent=i.value;v.style.cssText=`font-family:${c.fontFamily};font-size:${c.fontSize};font-weight:${c.fontWeight};letter-spacing:${c.letterSpacing};left:${i.offsetLeft}px;width:${i.clientWidth}px`}
@@ -587,6 +615,139 @@ $('pulse').onclick=()=>{
  $('sharePulse').showModal()
 };
 $('exportPulse').onclick=()=>{const link=el('a',{href:$('weekImage').toDataURL('image/png'),download:'weekly-pulse-'+tdy()+'.png'});link.click()};
+
+const builtins={c0:'Water',c1:'Gym',dlist:'To-do',dailyHabits:'Habits',notes:'Notes',dsc:'Mind Stone'};
+const prefs=el('section',{id:'preferences',hidden:true});
+$('vDay').after(prefs);
+const widgetDialog=el('dialog',{className:'cloudDialog',id:'widgetDialog'});
+document.body.append(widgetDialog);
+function readWidgets(j,o){
+ o.off=Object.keys(builtins).filter(id=>ar(j.off).includes(id));
+ o.metrics=[];
+ for(const m of ar(j.metrics)){
+  if(!ob(m)||!/^m[0-9a-f-]{36}$/.test(m.id)||typeof m.id!=='string'||o.metrics.some(x=>x.id===m.id)||!st(m.name).trim())continue;
+  const x={id:m.id,name:st(m.name).slice(0,36),unit:st(m.unit).slice(0,16),target:nz(m.target,.001,1e9)||1,step:nz(m.step,.001,1e9)||1,start:DK.test(m.start)?m.start:tdy(),hidden:!!m.hidden,logs:{}};
+  if(ob(m.logs))for(const [k,v] of Object.entries(m.logs))if(DK.test(k)&&ob(v)&&Number.isFinite(v.value))x.logs[k]={value:nz(v.value,0,1e9),target:nz(v.target,.001,1e9)||x.target};
+  o.metrics.push(x)
+ }
+}
+const enabled=id=>!S.off?.includes(id),metrics=()=>S.metrics||[],activeMetrics=()=>metrics().filter(x=>!x.hidden);
+const action=(title,onclick,cls='')=>el('button',{type:'button',className:'wa '+cls,onclick},title);
+function changed(){draw();save()}
+function line(title,detail,...buttons){
+ return el('div',{className:'wline'},el('div',{},el('strong',{},title),el('small',{},detail)),...buttons)
+}
+function toggle(title,on,fn){
+ const b=action('',fn,'wswitch');b.setAttribute('role','switch');b.ariaLabel=title;b.ariaChecked=String(on);return b
+}
+function field(label,value,maxLength=0,min=0){
+ const input=el('input',maxLength?{type:'text',value,maxLength,required:true,pattern:'.*\\S.*'}:{type:'number',value,min,max:1e9,step:.001,required:true,inputMode:'decimal'});
+ return {input,node:el('label',{},label,input)}
+}
+function widgetForm(title,fields,submit,accept){
+ const form=el('form',{onsubmit:e=>{e.preventDefault();accept();widgetDialog.close()}},el('h2',{},title),...fields.map(x=>x.node),el('footer',{},action('Cancel',()=>widgetDialog.close()),el('button',{type:'submit'},submit)));
+ widgetDialog.replaceChildren(form);widgetDialog.showModal()
+}
+function waterSettings(){
+ const f=field('Daily goal in litres',gl('water')/4,0,.25);f.input.step=.25;f.input.max=25000;
+ widgetForm('Water goal',[f],'Save goal',()=>{
+  keepS();const t=tdy(),old=gl('water');
+  for(const [k,d] of Object.entries(S.days))if(k<t&&!d.waterGoal)d.waterGoal=old;
+  day(t).waterGoal=S.goal.water=f.input.valueAsNumber*4;changed()
+ })
+}
+function editMetric(m,seed={}){
+ const x=m||seed,n=field('Widget name',x.name||'',36),u=field('Unit',x.unit||'',16),g=field('Daily goal',x.target||1,0,.001),s=field('Quick add amount',x.step||1,0,.001);
+ widgetForm(m?'Edit widget':'New widget',[n,u,g,s],m?'Save changes':'Add widget',()=>{
+  const data={name:n.input.value.trim(),unit:u.input.value.trim(),target:g.input.valueAsNumber,step:s.input.valueAsNumber};
+  if(m){Object.assign(m,data);if(m.logs[tdy()])m.logs[tdy()].target=m.target}
+  else (S.metrics||=[]).push({...data,id:'m'+crypto.randomUUID(),start:tdy(),logs:{}});
+  changed()
+ })
+}
+const presets=[{name:'Steps',unit:'steps',target:8000,step:500},{name:'Calories',unit:'kcal',target:2000,step:100}];
+function preferences(){
+ const profile=el('article',{className:'wpanel'},el('h2',{},'Profile'),line(P().name||account.name,account.email,action('Edit profile',configure)),line('2027 goals',S.titles.join('  ·  '),action('Edit goals',configure)));
+ const library=el('article',{className:'wpanel'},el('h2',{},'Today widgets'),el('p',{},'Switch a widget off to hide it. Your history stays saved.'));
+ for(const [id,label] of Object.entries(builtins)){
+  const on=enabled(id);
+  library.append(line(label,id==='c0'?litres(gl('water'))+' daily':on?'Visible':'Hidden',...(id==='c0'?[action('Edit goal',waterSettings)]:[]),toggle(label,on,()=>{
+   S.off=on?[...(S.off||[]),id]:S.off.filter(v=>v!==id);changed()
+  })))
+ }
+ const custom=el('article',{className:'wpanel'},el('h2',{},'Daily trackers'),el('p',{},'Log totals manually. Pick a template or choose your own unit and daily target.'),
+ el('div',{className:'wbuttons'},...presets.map(p=>action('+ '+p.name,()=>editMetric(null,p))),action('+ Custom',()=>editMetric(),'gold')));
+ for(const m of metrics())custom.append(line(m.name,m.target+' '+m.unit+' daily',action('Edit',()=>editMetric(m)),action('Delete',()=>{
+  if(confirm('Permanently delete '+m.name+' and its daily logs? Switch it off instead to keep history.')){keepS();S.metrics=S.metrics.filter(x=>x!==m);changed()}
+ }),toggle(m.name,!m.hidden,()=>{m.hidden=!m.hidden;changed()})));
+ prefs.replaceChildren(el('div',{className:'wcolumn'},profile,custom),library)
+}
+function metricCard(m){
+ const card=el('section',{className:'g metric'}),total=el('strong'),progress=el('progress',{max:m.target,ariaLabel:m.name}),summary=el('small');
+ const value=()=>m.logs[tdy()]?.value||0;
+ function update(){
+  const v=value();progress.value=Math.min(v,m.target);total.textContent=v.toLocaleString();
+  summary.textContent='of '+m.target.toLocaleString()+' '+m.unit+'  ·  '+Math.floor(100*v/m.target)+'%';
+  minus.disabled=!v
+ }
+ function set(v){
+  const before=value();v=Math.min(1e9,Math.max(0,+v.toFixed(3)));
+  m.logs[tdy()]={value:v,target:m.target};update();save();nums();
+  if(before<m.target&&v>=m.target)burst(progress,18)
+ }
+ const minus=action('−',()=>set(value()-m.step));minus.ariaLabel='Subtract '+m.step+' '+m.unit;
+ card.append(el('h2',{},m.name),total,summary,progress,el('div',{className:'wbuttons'},minus,action('+ '+m.step,()=>set(value()+m.step),'gold'),action('Set total',()=>{
+ const v=field('Today’s total ('+m.unit+')',value());widgetForm(m.name,[v],'Save total',()=>set(v.input.valueAsNumber))
+ })));update();return card
+}
+function renderWidgets(){
+ const grid=$('vDay');
+ if(S.pg==='settings')preferences();
+ for(const id of Object.keys(builtins))$(id).hidden=!enabled(id);
+ grid.querySelectorAll('.metric').forEach(n=>n.remove());
+ const cards=activeMetrics().map(metricCard);
+ grid.classList.toggle('customGrid',!!S.off?.length||!!cards.length);
+ if(!cards.length&&Object.keys(builtins).every(k=>!enabled(k)))cards.push(el('section',{className:'g metric'},el('h2',{},'Your dashboard is empty'),action('Choose widgets',()=>{S.pg='settings';draw()})));
+ $('c1').after(...cards)
+}
+function rememberWidgets(){
+ const d=day(tdy());
+ d.tracked=[...(enabled('c0')?['water']:[]),...(enabled('c1')?['gym']:[]),...activeMetrics().map(m=>m.id)]
+}
+function dailyParts(){
+ return [...(enabled('c0')?[['Water',hitC(day(tdy()),'water')]]:[]),...(enabled('c1')?[['Gym',hitC(day(tdy()),'gym')]]:[]),...activeMetrics().map(m=>[m.name,Math.min(1,(m.logs[tdy()]?.value||0)/m.target)])]
+}
+document.head.append(el('style',{},`
+#preferences:not([hidden]){display:grid;grid-template-columns:1.25fr 1fr;align-items:start;gap:1rem;overflow:auto;min-height:0;padding:.15rem .4rem 1rem;font-size: max(14px,1rem)}
+.wcolumn{display:grid;gap:1rem;min-width:0}
+.wpanel{min-width:0;background:linear-gradient(130deg,#292440ed,#0b1c31f5);border:1px solid #b9dafa33;border-radius:1.5rem;padding:1.4rem;color:#fff6ef}
+#preferences h2{color:#ffda91;font-size:1.25em;margin-bottom:.65rem}
+.wpanel p,.wline small,.metric small{display:block;color:#bad2e4;line-height:1.5;font-size:.92em;overflow-wrap:anywhere}
+.wline,.wbuttons{display:flex;align-items:center;gap:.55rem}
+.wline{border-top:1px solid #aed7fd24;padding:1rem 0;margin-top:.5rem;overflow-wrap:anywhere}
+.wline>div{flex:1;min-width:0}
+.wbuttons{flex-wrap:wrap;margin:.9rem 0}
+#app .wa{border-radius:1rem;font:inherit;font-size:.92em;padding:.7em .95em;background:#92e4ff12;border:1px solid #b9f4ff42;color:#c6faff;transition:transform .18s,background .18s}
+#app .wa:hover{transform:translateY(-2px);background:#92e4ff27}
+#app .wa:active{transform:scale(.94)}
+#app .wa.gold{color:#221937;background:#ffdf97;font-weight:bold}
+#app .wa.wswitch{width:3.2em;padding:.24em;border-radius:2em;background:#11182b;flex:none}
+#app .wswitch:after{content:'';display:block;width:1.35em;height:1.35em;background:#93a4bf;border-radius:50%;transition:transform .22s}
+#app .wswitch[aria-checked=true]{background:#76eada}
+#app .wswitch[aria-checked=true]:after{background:#11283a;transform:translateX(1.15em)}
+#app #vDay.customGrid:not([hidden]){display:grid;grid-template: none / repeat(auto-fit,minmax(min(100%,23rem),1fr));grid-auto-rows:minmax(24rem,auto);overflow:auto;align-content:start;padding:.2rem .25rem 1rem}
+#app #vDay.customGrid>section{grid-area:auto!important;min-width:0;height:26rem!important;margin:0}
+#app #vDay.customGrid>section[hidden]{display:none!important}
+#app #vDay.customGrid #why{max-height:5em;overflow:auto} #app #vDay .metric{display:flex;flex-direction:column;justify-content:center;gap:1rem;padding:1.5rem;overflow-wrap:anywhere}
+.metric strong{font-size:clamp(24px,3vw,44px);color:#ffdd92;line-height:1}
+.metric progress{width:100%;accent-color:#86efe0;height:.85rem}
+#dayForm .pastMetric{display:grid;gap:.4rem;margin:.8rem 0}
+@media(max-width:900px){#preferences:not([hidden]){display:flex;flex-direction:column;align-items:stretch;margin-top:1rem;padding-bottom:8rem}
+#app #vDay.customGrid:not([hidden]){overflow:visible;grid-auto-rows:auto}
+#app #vDay.customGrid>.metric{height:auto!important;min-height:18rem}
+#app #tabs button{min-width:0;font-size:clamp(10px,2.7vw,13px);letter-spacing:0}
+.wpanel{padding:1rem}.wline{gap:.4rem}#app .wa{padding:.75em .65em}}
+`))
 
 initBoard();$('connect').remove();
 (()=>{

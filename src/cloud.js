@@ -7,7 +7,7 @@ export async function openAccount(){
  const u=session.user;
  const result=await db.from('vision_boards').select('revision,state').eq('user_id',u.id).maybeSingle();
  if(result.error)throw Error('Cannot open your board. Check your connection and Supabase setup.');
- return {id:u.id,name:u.email?.split('@')[0]||'Member',version:result.data?.revision||0,state:result.data?.state||{preset:u.user_metadata?.preset==='classic'?'classic':'custom'}};
+ return {id:u.id,email:u.email,name:u.email?.split('@')[0]||'Member',version:result.data?.revision||0,state:result.data?.state||{preset:u.user_metadata?.preset==='classic'?'classic':'custom'}};
 }
 export async function boardRequest(account,{method,body,headers}){
  const session=(await db.auth.getSession()).data.session;
