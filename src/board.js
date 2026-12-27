@@ -1,3 +1,4 @@
+import {prism} from './prism.js';
 import {db,openAccount,boardRequest} from './cloud.js';
 document.getElementById('retry').onclick=()=>location.reload();
 document.getElementById('leave').onclick=async()=>{await db.auth.signOut({scope:'local'});location.replace('/')};
@@ -908,7 +909,8 @@ initBoard();$('connect').remove();
 const cv=$('sky'),ctx=cv.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let w,h,last=0,frame=0,px=0,py=0,mx=0,my=0,paused=false;
 try{paused=localStorage.getItem('visionQuiet')==='1'}catch{}
-const dots=Array.from({length:145},()=>[Math.random(),Math.random(),Math.random()*6.28,Math.random()**3]);
+const lightField=prism(ctx);
+const dots=Array.from({length:innerWidth<650?125:240},()=>[Math.random(),Math.random(),Math.random()*6.28,Math.random()**3]);
 function resize(){w=innerWidth;h=innerHeight;const d=Math.min(1.45,devicePixelRatio);cv.width=w*d;cv.height=h*d;ctx.setTransform(d,0,0,d,0,0);render(0)}
 function render(t){
  px+=(mx-px)*.05;py+=(my-py)*.05;
@@ -930,7 +932,7 @@ function render(t){
  for(const [u,v,a,r] of dots){
  const x=u*w+Math.sin(t*.3+a)*22+px*r*50,y=(v*h+h-(t*(3+12*r))%h)%h+py*r*26;
  ctx.globalAlpha=.34+.3*Math.sin(t*1.45+a);ctx.fillStyle=a>4?'#8affed':'#ffe6ae';ctx.beginPath();ctx.arc(x,y,.5+1.45*r,0,Math.PI*2);ctx.fill()
- }ctx.globalAlpha=1
+ }ctx.globalAlpha=1;lightField(t,w,h,px,py)
 }
 function loop(t){if(t-last>32){render(t/1000);last=t}frame=requestAnimationFrame(loop)}
 function state(){
