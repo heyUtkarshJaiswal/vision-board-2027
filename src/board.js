@@ -1,3 +1,4 @@
+import './cursor.js';
 import {prism} from './prism.js';
 import {db,openAccount,boardRequest} from './cloud.js';
 document.getElementById('retry').onclick=()=>location.reload();
@@ -668,6 +669,18 @@ function editMetric(m,seed={}){
  })
 }
 const presets=[{name:'Steps',unit:'steps',target:8000,step:500},{name:'Calories',unit:'kcal',target:2000,step:100}];
+function soundPanel(){
+ const slider=el('input',{id:'effectLevel',type:'range',min:1,max:100,ariaLabel:'Effects volume',style:'width:100%;accent-color:#ffdc93;min-height:40px'}),
+ status=el('small',{id:'soundResult',role:'status'}),
+ preview=action('Test sound',()=>window.previewSound(),'gold');
+ preview.id='testSound';
+ slider.value=String(window.effectVolume?.()||80);
+ slider.oninput=()=>window.effectVolume(+slider.value);
+ slider.onchange=()=>window.previewSound();
+ const panel=el('article',{className:'wpanel'},el('h2',{},'Sound effects'),line('Volume on this device','',preview),slider,status);
+ status.textContent=$('audioV').ariaPressed==='false'?'Muted · Test sound to enable':slider.value+'%';
+ return panel
+}
 function preferences(){
  const profile=el('article',{className:'wpanel'},el('h2',{},'Profile'),line(P().name||account.name,account.email,action('Edit profile',configure)),line('2027 goals',S.titles.join('  ·  '),action('Edit goals',configure)));
  const library=el('article',{className:'wpanel'},el('h2',{},'Today widgets'),el('p',{},'Switch a widget off to hide it. Your history stays saved.'));
@@ -683,7 +696,7 @@ function preferences(){
   if(confirm('Permanently delete '+m.name+' and its daily logs? Switch it off instead to keep history.')){keepS();S.metrics=S.metrics.filter(x=>x!==m);changed()}
  }),toggle(m.name,!m.hidden,()=>{m.hidden=!m.hidden;changed()})));
  library.insertBefore(action('Edit layout',editLayout,'gold'),library.querySelector('.wline'));
- prefs.replaceChildren(el('div',{className:'wcolumn'},profile,custom),library)
+ prefs.replaceChildren(el('div',{className:'wcolumn'},profile,soundPanel(),custom),library)
 }
 function metricCard(m){
  const card=el('section',{className:'g metric'}),total=el('strong'),progress=el('progress',{max:m.target,ariaLabel:m.name}),summary=el('small');
@@ -966,39 +979,61 @@ let pressed=null;
 
 (()=>{
 const low=()=>document.body.classList.contains('quietV')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ctx,bus,sound=true;
+let ctx,bus,sound=true,volume=80;
+try{volume=Math.max(1,Math.min(100,Number(localStorage.getItem('visionVolume'))||80))}catch{}
+const level=()=>sound?volume/65:0;
+function feedback(note){if($('soundResult'))$('soundResult').textContent=note}
+function adjust(){
+ if(bus&&ctx.state!=='closed'){bus.gain.cancelScheduledValues(ctx.currentTime);bus.gain.setTargetAtTime(level(),ctx.currentTime,.008)}
+ label();feedback(sound?volume+'%':'Muted · Test sound to enable');
+ try{localStorage.setItem('visionAudio',sound?'on':'off');localStorage.setItem('visionVolume',String(volume))}catch{}
+}
+window.effectVolume=v=>{if(v!==undefined){sound=true;volume=v;adjust()}return volume};
+window.previewSound=()=>{
+ sound=true;unlock();adjust();fx('test');
+ setTimeout(()=>feedback(ctx?.state==='running'?'Test played at '+volume+'% · If silent, check the tab and device volume.':'Audio paused · Allow sound for this site and tap Test sound again.'),320)
+};
 try{sound=localStorage.getItem('visionAudio')!=='off'}catch{}
 const button=$('audioV');
 function label(){button.ariaPressed=String(sound);button.setAttribute('aria-label',sound?'Mute sound effects':'Enable sound effects');button.title=button.ariaLabel;button.querySelector('path:last-child').setAttribute('d',sound?'M15 8q4 4 0 8M18 5q7 7 0 14':'M15 9l6 6m0-6-6 6')}
 function unlock(){
  if(!sound)return;
- try{if(!ctx||ctx.state==='closed'){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.gain.value=.32;bus.connect(ctx.destination)}
+ try{if(!ctx||ctx.state==='closed'){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.gain.value=level();bus.connect(ctx.destination)}
  if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{})}catch{}
 }
 function fx(type){
- if(!sound||document.hidden)return;unlock();if(!bus)return;
+ if(!sound||document.hidden)return;unlock();if(!bus||!ctx)return;
+ if(ctx.state!=='running'){
+  const current=ctx;
+  current.resume().then(()=>{if(sound&&current===ctx&&current.state==='running'&&!document.hidden)play(type)}).catch(()=>feedback('Audio paused · Tap Test sound to retry.'));
+  return
+ }
+ play(type)
+}
+function play(type){
  function pulse(start,end,duration,level,lag=0,shape='sine'){
  const at=ctx.currentTime+lag,osc=ctx.createOscillator(),env=ctx.createGain();
  osc.type=shape;osc.frequency.setValueAtTime(start,at);osc.frequency.exponentialRampToValueAtTime(end,at+duration);
- env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.006);env.gain.exponentialRampToValueAtTime(.0001,at+duration);
+ env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(level,at+.006);env.gain.linearRampToValueAtTime(level*.65,at+duration*.32);env.gain.exponentialRampToValueAtTime(.0001,at+duration);
  osc.connect(env);env.connect(bus);osc.start(at);osc.stop(at+duration+.01);osc.onended=()=>{osc.disconnect();env.disconnect()}
  }
- if(type==='water'){pulse(470,1240,.15,.24);pulse(760,1740,.12,.12,.085)}
+ if(type==='test'){pulse(440,660,.34,.25);pulse(880,990,.48,.17,.21)}
+ else if(type==='water'){pulse(470,1240,.15,.24);pulse(760,1740,.12,.12,.085)}
  else if(type==='stone'){pulse(125,290,.64,.17);pulse(520,1070,.55,.09,.025);pulse(1060,1080,.8,.05,.1)}
  else if(type==='done'){pulse(720,1230,.17,.15);pulse(1420,1470,.29,.08,.055)}
  else if(type==='swipe'){pulse(245,550,.145,.14,0,'triangle')}
  else if(type==='shake'){pulse(380,715,.09,.09);pulse(570,850,.1,.07,.036)}
- else pulse(670,230,.067,.115,0,'triangle')
+ else pulse(760,320,.115,.15,0,'triangle')
 }
 window.visionFX=fx;label();
-button.onclick=()=>{sound=!sound;try{localStorage.setItem('visionAudio',sound?'on':'off')}catch{}label();unlock();if(bus)bus.gain.setTargetAtTime(sound?.32:0,ctx.currentTime,.008);if(sound)fx('done')};
+button.onclick=()=>{sound=!sound;unlock();adjust();if(sound)fx('done')};
 document.addEventListener('pointerdown',unlock,{capture:true,passive:true});
 document.addEventListener('keydown',unlock,true);
 document.addEventListener('touchend',unlock,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(ctx&&!document.hidden)unlock()});
 window.addEventListener('pageshow',()=>{if(ctx)unlock()});
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||b===button||b.disabled||b.closest('#c0 .ctl')||b.id==='commit'||b.id==='pastSave')return;
+ const b=e.target.closest('button');if(!b||b===button||b.id==='testSound'||b.disabled||b.closest('#c0 .ctl')||b.id==='commit'||b.id==='pastSave')return;
  fx(b.id==='mind'?'stone':b.closest('#tabs')?'swipe':'click')
 },true);
 document.addEventListener('submit',e=>{if(e.target.matches('#entry,#dayForm,.newRow'))fx('done')},true);

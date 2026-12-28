@@ -1,3 +1,4 @@
+import './cursor.js';
 import {db} from './cloud.js';
 const by=id=>document.getElementById(id);
 let create=false;
